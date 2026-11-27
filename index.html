@@ -48,6 +48,8 @@ const CASES=[
 ["NOM","Nominative"],["VOC","Vocative"],["ACC","Accusative"],["GEN","Genitive"],
 ["DAT","Dative"],["LOC","Locative"],["INS","Instrumental"]
 ];
+// MorphoDiTa uses Czech case numbers (1–7); translate them into our Latin-style row order.
+const CASE_INDEX_BY_CZECH_CASE={"1":0,"5":1,"4":2,"2":3,"3":4,"6":5,"7":6};
 
 // A deliberately small starter deck. We can expand this substantially in the next version.
 const WORDS={
@@ -89,8 +91,9 @@ async function lookup(){
    function walk(x){if(Array.isArray(x))x.forEach(walk);else if(x&&x.form&&x.tag)arr.push(x)}
    walk(j.result);
    arr.forEach(x=>{
-     const t=x.tag, n=t[3], c=t[4], i=CASES.findIndex(z=>z[0]&&z[0]===["NOM","VOC","ACC","GEN","DAT","LOC","INS"][+c-1]);
-     const ci=+c-1; if(!["S","P"].includes(n)||ci<0||ci>6)return;
+     const t=x.tag, n=t[3], c=t[4];
+     const ci=CASE_INDEX_BY_CZECH_CASE[c];
+     if(!["S","P"].includes(n)||ci===undefined)return;
      const a=n==="S"?forms.s:forms.p; a[ci]=a[ci]?a[ci].split(" / ").includes(x.form)?a[ci]:a[ci]+" / "+x.form:x.form;
    });
    if(forms.s.some(Boolean)||forms.p.some(Boolean))showTable(w,{meta:"MorphoDiTa / MorfFlex CZ",s:forms.s,p:forms.p},$("lookupOut"));
