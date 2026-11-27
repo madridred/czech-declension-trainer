@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4f0e7">
+<title>Czech Declension Trainer</title>
+<style>
+:root{--bg:#f4f0e7;--card:#fffdf8;--ink:#24221e;--muted:#746f65;--line:#ddd5c6;--accent:#315f73;--accent2:#e7eff2;--good:#2d7046;--bad:#a53d35}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:920px;margin:auto;padding:22px 14px 55px}h1{font:700 31px Georgia,serif;margin:3px 0}.sub{color:var(--muted);margin:0 0 18px}
+nav{display:flex;gap:7px;overflow:auto;margin-bottom:14px}button{font:inherit;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 14px;cursor:pointer}button.primary,.tab.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:17px;margin-top:12px;box-shadow:0 2px 10px #00000009}
+.search{display:flex;gap:8px}input{font:inherit;border:1px solid #cfc6b6;border-radius:11px;padding:12px;background:#fff;min-width:0} .search input{flex:1}
+.head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.lemma{font:700 30px Georgia,serif}.meta,.small{color:var(--muted);font-size:14px}
+table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border-bottom:1px solid var(--line);padding:11px 8px;text-align:left}th{font-size:13px;text-transform:uppercase;color:var(--muted);letter-spacing:.04em}.case{font-weight:700;width:27%}.form{font-size:20px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.hide .word{filter:blur(7px);user-select:none}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.q{border:1px solid var(--line);border-radius:13px;padding:10px;background:#fff}.q label{display:block;color:var(--muted);font-size:13px;margin-bottom:6px}.q input{width:100%}
+.msg{margin-top:13px;font-weight:600}.good{color:var(--good)}.bad{color:var(--bad)}.notice{background:var(--accent2);padding:12px 14px;border-radius:12px;margin-top:13px;font-size:14px}
+.stat{display:inline-block;padding:5px 9px;background:#eee8dc;border-radius:9px;margin-right:5px;font-size:14px}
+@media(max-width:620px){main{padding:18px 11px 45px}h1{font-size:28px}.grid{grid-template-columns:1fr}th,td{padding:10px 6px}.form{font-size:18px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Czech Declension Trainer</h1>
+<p class="sub">Latin-style order: <b>NOM · VOC · ACC · GEN · DAT · LOC · INS</b></p>
+
+<nav>
+<button class="tab active" data-tab="lookup">Look up</button>
+<button class="tab" data-tab="drill">Declension drill</button>
+<button class="tab" data-tab="reverse">Reverse</button>
+<button class="tab" data-tab="stats">Progress</button>
+</nav>
+
+<section id="lookup">
+<div class="search"><input id="search" placeholder="Enter a noun, e.g. pes" autocapitalize="none" autocomplete="off"><button class="primary" id="lookupBtn">Decline</button></div>
+<div id="lookupOut"></div>
+</section>
+
+<section id="drill" hidden><div class="panel" id="drillPanel"></div></section>
+<section id="reverse" hidden><div class="panel" id="reversePanel"></div></section>
+<section id="stats" hidden><div class="panel" id="statsPanel"></div></section>
+</main>
+
+<script>
+const CASES=[
+["NOM","Nominative"],["VOC","Vocative"],["ACC","Accusative"],["GEN","Genitive"],
+["DAT","Dative"],["LOC","Locative"],["INS","Instrumental"]
+];
+
+// A deliberately small starter deck. We can expand this substantially in the next version.
+const WORDS={
+"pes":{meta:"masculine animate",s:["pes","pse","psa","psa","psovi / psu","psovi / psu","psem"],p:["psi / psové","psi / psové","psy","psů","psům","psech","psy"]},
+"pán":{meta:"masculine animate",s:["pán","pane","pána","pána","pánovi / pánu","pánovi / pánu","pánem"],p:["páni / pánové","páni / pánové","pány","pánů","pánům","pánech","pány"]},
+"muž":{meta:"masculine animate",s:["muž","muži","muže","muže","muži","muži","mužem"],p:["muži","muži","muže","mužů","mužům","mužích","muži"]},
+"žena":{meta:"feminine",s:["žena","ženo","ženu","ženy","ženě","ženě","ženou"],p:["ženy","ženy","ženy","žen","ženám","ženách","ženami"]},
+"růže":{meta:"feminine",s:["růže","růže","růži","růže","růži","růži","růží"],p:["růže","růže","růže","růží","růžím","růžích","růžemi"]},
+"město":{meta:"neuter",s:["město","město","město","města","městu","městě","městem"],p:["města","města","města","měst","městům","městech","městy"]},
+"moře":{meta:"neuter",s:["moře","moře","moře","moře","moři","moři","mořem"],p:["moře","moře","moře","moří","mořím","mořích","moři"]},
+"stroj":{meta:"masculine inanimate",s:["stroj","stroji","stroj","stroje","stroji","stroji","strojem"],p:["stroje","stroje","stroje","strojů","strojům","strojích","stroji"]}
+};
+
+const $=id=>document.getElementById(id);
+const key=w=>w.trim().toLowerCase();
+function norm(s){return s.toLowerCase().trim().replace(/\s+/g," ")}
+function ok(answer, expected){return expected.split(" / ").some(x=>norm(x)===norm(answer))}
+function escape(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+
+function showTable(lemma,d,where){
+ let h=`<div class="panel"><div class="head"><span class="lemma">${escape(lemma)}</span><span class="meta">${escape(d.meta||"")}</span></div>`;
+ h+=`<table><thead><tr><th>Case</th><th>Singular</th><th>Plural</th></tr></thead><tbody>`;
+ CASES.forEach((c,i)=>h+=`<tr><td class="case">${c[0]}<br><span class="small">${c[1]}</span></td><td class="form"><span class="word">${escape(d.s[i]||"—")}</span></td><td class="form"><span class="word">${escape(d.p[i]||"—")}</span></td></tr>`);
+ h+=`</tbody></table><div class="actions"><button id="hide">Hide forms</button><button class="primary" id="useDrill">Drill this noun</button></div></div>`;
+ where.innerHTML=h;
+ $("hide").onclick=()=>where.querySelector("table").classList.toggle("hide");
+ $("useDrill").onclick=()=>startDrill(lemma,d);
+}
+
+async function lookup(){
+ const w=key($("search").value); if(!w)return;
+ if(WORDS[w]){showTable(w,WORDS[w],$("lookupOut"));return}
+ $("lookupOut").innerHTML=`<div class="panel">Looking up <b>${escape(w)}</b>…</div>`;
+ // MorphoDiTa's official service is used as a second-stage lookup for nouns not in the starter deck.
+ try{
+   const url="https://lindat.mff.cuni.cz/services/morphodita/api/generate?output=json&model=czech-morfflex2.1-pdtc2.0-250909&data="+encodeURIComponent(w);
+   const r=await fetch(url); if(!r.ok)throw 0; const j=await r.json();
+   const forms={s:Array(7),p:Array(7)}; const arr=[];
+   function walk(x){if(Array.isArray(x))x.forEach(walk);else if(x&&x.form&&x.tag)arr.push(x)}
+   walk(j.result);
+   arr.forEach(x=>{
+     const t=x.tag, n=t[3], c=t[4], i=CASES.findIndex(z=>z[0]&&z[0]===["NOM","VOC","ACC","GEN","DAT","LOC","INS"][+c-1]);
+     const ci=+c-1; if(!["S","P"].includes(n)||ci<0||ci>6)return;
+     const a=n==="S"?forms.s:forms.p; a[ci]=a[ci]?a[ci].split(" / ").includes(x.form)?a[ci]:a[ci]+" / "+x.form:x.form;
+   });
+   if(forms.s.some(Boolean)||forms.p.some(Boolean))showTable(w,{meta:"MorphoDiTa / MorfFlex CZ",s:forms.s,p:forms.p},$("lookupOut"));
+   else throw 0;
+ }catch(e){
+   $("lookupOut").innerHTML=`<div class="panel"><b>I couldn't generate that noun.</b><p>Try checking the spelling. The starter deck includes ${Object.keys(WORDS).join(", ")}.</p><p class="small">The online lookup requires an internet connection.</p></div>`;
+ }
+}
+
+let current=null,drillN=0,reverseN=0;
+function startDrill(lemma,d){
+ current={lemma,...d}; switchTab("drill"); renderDrill();
+}
+function renderDrill(){
+ const d=current;
+ let html=`<div class="head"><span class="lemma">${escape(d.lemma)}</span><span class="meta">${escape(d.meta||"")}</span></div>
+ <div class="small" style="margin-top:5px">Type the 14 forms. The app accepts recognised alternatives separated by “ / ”.</div>
+ <div class="grid">`;
+ CASES.forEach((c,i)=>{
+   html+=`<div class="q"><label>${c[0]} — ${c[1]} · singular</label><input data-n="s" data-i="${i}" autocomplete="off"></div>`;
+   html+=`<div class="q"><label>${c[0]} — ${c[1]} · plural</label><input data-n="p" data-i="${i}" autocomplete="off"></div>`;
+ });
+ html+=`</div><div class="actions"><button class="primary" id="checkDrill">Check</button><button id="revealDrill">Reveal</button><button id="newDrill">New noun</button></div><div id="drillMsg"></div>`;
+ $("drillPanel").innerHTML=html;
+ $("checkDrill").onclick=checkDrill;$("revealDrill").onclick=()=>revealDrill(false);$("newDrill").onclick=newDrill;
+ $("drillPanel input").focus();
+}
+function checkDrill(){
+ let score=0;document.querySelectorAll("#drillPanel input").forEach(inp=>{
+   const exp=current[inp.dataset.n][+inp.dataset.i], good=ok(inp.value,exp);if(good)score++;
+   inp.style.borderColor=good?"#2d7046":"#a53d35";
+ });
+ saveScore(current.lemma,score,14);
+ $("drillMsg").innerHTML=`<div class="msg ${score===14?"good":"bad"}">${score}/14 correct${score===14?" — excellent.":". Review the red answers, then try the noun again later."}</div>`;
+}
+function revealDrill(mark=true){
+ document.querySelectorAll("#drillPanel input").forEach(inp=>{inp.value=current[inp.dataset.n][+inp.dataset.i];inp.style.borderColor=""});
+}
+function newDrill(){let a=Object.keys(WORDS),w=a[Math.floor(Math.random()*a.length)];current={lemma:w,...WORDS[w]};renderDrill()}
+
+function startReverse(){
+ let a=Object.keys(WORDS),w=a[Math.floor(Math.random()*a.length)],d=WORDS[w],ci=Math.floor(Math.random()*7),num=Math.random()<.5?"s":"p";
+ reverseN={lemma:w,d,ci,num};renderReverse();
+}
+function renderReverse(){
+ const r=reverseN, form=r.d[r.num][r.ci];
+ $("reversePanel").innerHTML=`<div class="small">Identify the form</div><div class="lemma" style="margin:9px 0">${escape(form)}</div>
+ <div class="q"><label>Noun</label><input id="revWord" autocapitalize="none"></div>
+ <div class="q" style="margin-top:9px"><label>Case and number (e.g. “GEN plural”)</label><input id="revCase"></div>
+ <div class="actions"><button class="primary" id="checkRev">Check</button><button id="revealRev">Reveal</button><button id="nextRev">Next</button></div><div id="revMsg"></div>`;
+ $("checkRev").onclick=checkReverse;$("revealRev").onclick=()=>{$("revMsg").innerHTML=`<div class="msg">Answer: <b>${escape(r.lemma)}</b> — <b>${CASES[r.ci][0]} ${r.num==="s"?"singular":"plural"}</b></div>`};
+ $("nextRev").onclick=startReverse;$("revWord").focus();
+}
+function checkReverse(){
+ const r=reverseN, w=key($("revWord").value), expectedCase=CASES[r.ci][0]+" "+(r.num==="s"?"singular":"plural");
+ const typed=$("revCase").value.toLowerCase().replace("nominative","nom").replace("vocative","voc").replace("accusative","acc").replace("genitive","gen").replace("dative","dat").replace("locative","loc").replace("instrumental","ins");
+ const good=w===r.lemma && typed.includes(CASES[r.ci][0].toLowerCase()) && typed.includes(r.num==="s"?"sing":"plur");
+ $("revMsg").innerHTML=`<div class="msg ${good?"good":"bad"}">${good?"Correct!":"Not quite. Try again or reveal the answer."}</div>`;
+}
+
+function saveScore(lemma,score,total){
+ let db=JSON.parse(localStorage.getItem("czScores")||"{}"),x=db[lemma]||{attempts:0,best:0,last:0};
+ x.attempts++;x.best=Math.max(x.best,score);x.last=Date.now();db[lemma]=x;localStorage.setItem("czScores",JSON.stringify(db));
+}
+function stats(){
+ const db=JSON.parse(localStorage.getItem("czScores")||"{}"), rows=Object.entries(db);
+ let h=`<div class="head"><span class="lemma">Progress</span></div><p><span class="stat">${rows.length} nouns practised</span><span class="stat">${rows.reduce((a,[,x])=>a+x.attempts,0)} attempts</span></p>`;
+ if(!rows.length)h+=`<p>Nothing recorded yet. Start with <b>pes</b> and aim to reproduce all 14 forms without looking.</p>`;
+ else{h+=`<table><thead><tr><th>Noun</th><th>Attempts</th><th>Best</th></tr></thead><tbody>`;rows.sort((a,b)=>b[1].last-a[1].last).forEach(([w,x])=>h+=`<tr><td>${escape(w)}</td><td>${x.attempts}</td><td>${x.best}/14</td></tr>`);h+=`</tbody></table>`}
+ h+=`<div class="actions"><button id="clearStats">Clear progress</button></div><div class="notice">Progress is stored only in this browser on this device.</div>`;
+ $("statsPanel").innerHTML=h;$("clearStats").onclick=()=>{if(confirm("Clear your practice record?")){localStorage.removeItem("czScores");stats()}};
+}
+function switchTab(tab){
+ document.querySelectorAll("nav .tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+ ["lookup","drill","reverse","stats"].forEach(x=>$(x).hidden=x!==tab);
+ if(tab==="stats")stats(); if(tab==="reverse"&&!reverseN)startReverse(); if(tab==="drill"&&!current)newDrill();
+}
+document.querySelectorAll("nav .tab").forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+$("lookupBtn").onclick=lookup;$("search").addEventListener("keydown",e=>{if(e.key==="Enter")lookup()});
+$("search").value="pes";lookup();
+</script>
+</body></html>
