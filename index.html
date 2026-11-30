@@ -13,7 +13,7 @@ nav{display:flex;gap:7px;overflow:auto;margin-bottom:14px}button{font:inherit;bo
 .panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:17px;margin-top:12px;box-shadow:0 2px 10px #00000009}
 .search{display:flex;gap:8px}input{font:inherit;border:1px solid #cfc6b6;border-radius:11px;padding:12px;background:#fff;min-width:0} .search input{flex:1}
 .head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.lemma{font:700 30px Georgia,serif}.meta,.small{color:var(--muted);font-size:14px}
-table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border-bottom:1px solid var(--line);padding:11px 8px;text-align:left}th{font-size:13px;text-transform:uppercase;color:var(--muted);letter-spacing:.04em}.case{font-weight:700;width:27%}.form{font-size:20px}
+table{width:100%;min-width:650px;border-collapse:collapse;margin-top:12px}.table-wrap{width:100%;overflow-x:auto}th,td{border-bottom:1px solid var(--line);padding:11px 8px;text-align:left;vertical-align:top}th{font-size:13px;text-transform:uppercase;color:var(--muted);letter-spacing:.04em}.case{font-weight:700;width:17%}.prepositions{font-size:14px;line-height:1.45;min-width:190px}.form{font-size:20px}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.hide .word{filter:blur(7px);user-select:none}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.q{border:1px solid var(--line);border-radius:13px;padding:10px;background:#fff}.q label{display:block;color:var(--muted);font-size:13px;margin-bottom:6px}.q input{width:100%}
 .msg{margin-top:13px;font-weight:600}.good{color:var(--good)}.bad{color:var(--bad)}.notice{background:var(--accent2);padding:12px 14px;border-radius:12px;margin-top:13px;font-size:14px}
@@ -51,6 +51,17 @@ const CASES=[
 // MorphoDiTa uses Czech case numbers (1–7); translate them into our Latin-style row order.
 const CASE_INDEX_BY_CZECH_CASE={"1":0,"5":1,"4":2,"2":3,"3":4,"6":5,"7":6};
 
+// Common prepositions for each case, in the same Latin-style row order.
+const PREPOSITIONS=[
+  "—",
+  "—",
+  "na (onto), pro (for), přes (across), za (behind / for)",
+  "bez (without), do (to / into), od (from), z / ze (out of), u (at)",
+  "k / ke (to / towards), díky (thanks to), kvůli (because of), proti (against)",
+  "o (about), v / ve (in), na (on), po (after / around), při (during / at)",
+  "s / se (with), před (in front of), za (behind), nad (above), pod (below), mezi (between)"
+];
+
 // A deliberately small starter deck. We can expand this substantially in the next version.
 const WORDS={
 "pes":{meta:"masculine animate",s:["pes","pse","psa","psa","psovi / psu","psovi / psu","psem"],p:["psi / psové","psi / psové","psy","psů","psům","psech","psy"]},
@@ -71,9 +82,9 @@ function escape(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"
 
 function showTable(lemma,d,where){
  let h=`<div class="panel"><div class="head"><span class="lemma">${escape(lemma)}</span><span class="meta">${escape(d.meta||"")}</span></div>`;
- h+=`<table><thead><tr><th>Case</th><th>Singular</th><th>Plural</th></tr></thead><tbody>`;
- CASES.forEach((c,i)=>h+=`<tr><td class="case">${c[0]}<br><span class="small">${c[1]}</span></td><td class="form"><span class="word">${escape(d.s[i]||"—")}</span></td><td class="form"><span class="word">${escape(d.p[i]||"—")}</span></td></tr>`);
- h+=`</tbody></table><div class="actions"><button id="hide">Hide forms</button><button class="primary" id="useDrill">Drill this noun</button></div></div>`;
+ h+=`<div class="table-wrap"><table><thead><tr><th>Case</th><th>Common prepositions</th><th>Singular</th><th>Plural</th></tr></thead><tbody>`;
+ CASES.forEach((c,i)=>h+=`<tr><td class="case">${c[0]}<br><span class="small">${c[1]}</span></td><td class="prepositions">${PREPOSITIONS[i]}</td><td class="form"><span class="word">${escape(d.s[i]||"—")}</span></td><td class="form"><span class="word">${escape(d.p[i]||"—")}</span></td></tr>`);
+ h+=`</tbody></table></div><div class="small" style="margin-top:10px">Some prepositions can take different cases depending on meaning. For example, <i>na</i> + ACC means “onto”, while <i>na</i> + LOC means “on”. <i>Před</i>, <i>za</i>, <i>nad</i> and <i>pod</i> can take ACC for movement or INS for position.</div><div class="actions"><button id="hide">Hide forms</button><button class="primary" id="useDrill">Drill this noun</button></div></div>`;
  where.innerHTML=h;
  $("hide").onclick=()=>where.querySelector("table").classList.toggle("hide");
  $("useDrill").onclick=()=>startDrill(lemma,d);
