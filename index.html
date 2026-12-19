@@ -27,7 +27,7 @@ table{width:100%;min-width:650px;border-collapse:collapse;margin-top:12px}.table
 <p class="sub">Latin-style order: <b>NOM · VOC · ACC · GEN · DAT · LOC · INS</b></p>
 
 <nav>
-<button class="tab active" data-tab="lookup">Look up</button>
+< class="tab active" data-tab="lookup">Look up</>
 <button class="tab" data-tab="drill">Declension drill</button>
 <button class="tab" data-tab="reverse">Reverse</button>
 <button class="tab" data-tab="stats">Progress</button>
@@ -85,8 +85,8 @@ table{width:100%;min-width:650px;border-collapse:collapse;margin-top:12px}.table
       <tr><td class="case">NOM</td><td>mladí</td><td>mladé</td><td>mladé</td><td>mladá</td></tr>
       <tr><td class="case">VOC</td><td>mladí</td><td>mladé</td><td>mladé</td><td>mladá</td></tr>
       <tr><td class="case">ACC</td><td>mladé</td><td>mladé</td><td>mladé</td><td>mladá</td></tr>
-      <tr><td class="case">GEN</td><td>mladých</td><td>mladých</td><td>mladých</td><td>mladých</td></tr>
-      <tr><td class="case">DAT</td><td>mladým</td><td>mladým</td><td>mladým</td><td>mladým</td></tr>
+      <tr><td class="case">GEN</td><td>mladých</td><td>mladých</td><td>mladých</td><td>ch</td></tr>
+      <tr><td class="case">DAT</td><td>m</td><td>m</td><td>mladým</td><td>mladým</td></tr>
       <tr><td class="case">LOC</td><td>mladých</td><td>mladých</td><td>mladých</td><td>mladých</td></tr>
       <tr><td class="case">INS</td><td>mladými</td><td>mladými</td><td>mladými</td><td>mladými</td></tr>
     </tbody>
@@ -148,11 +148,55 @@ table{width:100%;min-width:650px;border-collapse:collapse;margin-top:12px}.table
   </ul>
   <p class="small">This is the first adjective chapter. We can add further adjective patterns and exercises as the trainer develops.</p>
 </div>
+    <div class="panel" id="adjectivePractice">
+  <h2>4. Adjective practice</h2>
+  <p>Choose an adjective, gender, number and case. Then enter the correct Czech form.</p>
+  <div class="q">
+    <label>Adjective</label>
+    <select id="adjWord">
+      <option value="mladý">mladý – hard</option>
+      <option value="jarní">jarní – soft</option>
+    </select>
+  </div>
+  <div class="q">
+    <label>Gender</label>
+    <select id="adjGender">
+      <option value="m">Masculine</option>
+      <option value="f">Feminine</option>
+      <option value="n">Neuter</option>
+    </select>
+  </div>
+  <div class="q">
+    <label>Number</label>
+    <select id="adjNumber">
+      <option value="s">Singular</option>
+      <option value="p">Plural</option>
+    </select>
+  </div>
+  <div class="q">
+    <label>Case</label>
+    <select id="adjCase">
+      <option value="0">Nominative</option>
+      <option value="1">Vocative</option>
+      <option value="2">Accusative</option>
+      <option value="3">Genitive</option>
+      <option value="4">Dative</option>
+      <option value="5">Locative</option>
+      <option value="6">Instrumental</option>
+    </select>
+  </div>
+  <div class="q">
+    <label>Your answer</label>
+    <input id="adjAnswer" placeholder="Type the adjective form">
+  </div>
+  <div class="actions">
+    <button class="primary" id="adjCheck">Check answer</button>
+    <button id="adjReveal">Reveal answer</button>
+  </div>
+  <div id="adjResult"></div>
+</div>
 </section>
 
-</main>
-
-<script>
 const CASES=[
 ["NOM","Nominative"],["VOC","Vocative"],["ACC","Accusative"],["GEN","Genitive"],
 ["DAT","Dative"],["LOC","Locative"],["INS","Instrumental"]
@@ -189,7 +233,7 @@ function showTable(lemma,d,where){
  let h=`<div class="panel"><div class="head"><span class="lemma">${escape(lemma)}</span><span class="meta">${escape(d.meta||"")}</span></div>`;
  h+=`<div class="table-wrap"><table><thead><tr><th>Case</th><th>Common prepositions</th><th>Singular</th><th>Plural</th></tr></thead><tbody>`;
  CASES.forEach((c,i)=>h+=`<tr><td class="case">${c[0]}<br><span class="small">${c[1]}</span></td><td class="prepositions">${PREPOSITIONS[i]}</td><td class="form"><span class="word">${escape(d.s[i]||"—")}</span></td><td class="form"><span class="word">${escape(d.p[i]||"—")}</span></td></tr>`);
- h+=`</tbody></table></div><div class="small" style="margin-top:10px">Some prepositions can take different cases depending on meaning. For example, <i>na</i> + ACC means “onto”, while <i>na</i> + LOC means “on”. <i>Před</i>, <i>za</i>, <i>nad</i> and <i>pod</i> can take ACC for movement or INS for position.</div><div class="actions"><button id="hide">Hide forms</button><button class="primary" id="useDrill">Drill this noun</button></div></div>`;
+ h+=`</tbody></table></div><div class="small" style="margin-top:10px">Some prepositions can take different cases depending on meaning. For example, <i>na</i> + ACC means “onto”, while <i>na</i> + LOC means “on”. <i>Před</i>, <i>za</i>, <i>nad</i> and <i>pod</i> can take ACC for movement or INS for position.</div><div class="actions">< id="hide">Hide forms</><button class="primary" id="useDrill">Drill this noun</button></div></div>`;
  where.innerHTML=h;
  $("hide").onclick=()=>where.querySelector("table").classList.toggle("hide");
  $("useDrill").onclick=()=>startDrill(lemma,d);
@@ -289,8 +333,55 @@ function switchTab(tab){
 document.querySelectorAll("nav .tab").forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
 $("lookupBtn").onclick=lookup;$("search").addEventListener("keydown",e=>{if(e.key==="Enter")lookup()});
 $("search").value="pes";lookup();
+ onst ADJECTIVES = {
+  "mladý": {
+    m: {
+      s: ["mladý","mladý","mladého","mladého","mladému","mladém","mladým"],
+      p: ["mladí","mladí","mladé","mladých","mladým","mladých","mladými"]
+    },
+    f: {
+      s: ["mladá","mladá","mladou","mladé","mladé","mladé","mladou"],
+      p: ["mladé","mladé","mladé","mladých","mladým","mladých","mladými"]
+    },
+    n: {
+      s: ["mladé","mladé","mladé","mladého","mladému","mladém","mladým"],
+      p: ["mladá","mladá","mladá","mladých","mladým","mladých","mladými"]
+    }
+  },
+  "jarní": {
+    m: {
+      s: ["jarní","jarní","jarního","jarního","jarnímu","jarním","jarním"],
+      p: ["jarní","jarní","jarní","jarních","jarním","jarních","jarními"]
+    },
+    f: {
+      s: ["jarní","jarní","jarní","jarní","jarní","jarní","jarní"],
+      p: ["jarní","jarní","jarní","jarních","jarním","jarních","jarními"]
+    },
+    n: {
+      s: ["jarní","jarní","jarní","jarního","jarnímu","jarním","jarním"],
+      p: ["jarní","jarní","jarní","jarních","jarním","jarních","jarními"]
+    }
+  }
+};
+
+function adjectiveAnswer() {
+  const word = $("adjWord").value;
+  const gender = $("adjGender").value;
+  const number = $("adjNumber").value;
+  const ci = +$("adjCase").value;
+  return ADJECTIVES[word][gender][number][ci];
+}
+
+$("adjCheck").onclick = () => {
+  const answer = $("adjAnswer").value.trim().toLowerCase();
+  const expected = adjectiveAnswer();
+  $("adjResult").textContent =
+    answer === expected ? "Correct!" : "Not quite. Try again.";
+};
+
+$("adjReveal").onclick = () => {
+  $("adjResult").textContent = "Answer: " + adjectiveAnswer();
+};  
 </script>
 </body></html>
-    
-  </table></div>
-</div>
+   
